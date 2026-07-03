@@ -11,6 +11,9 @@ yarn-error.log*
 backend/.env
 frontend/.env
 
+# Claude settings (may contain API keys)
+.claude/settings.json
+
 # Build outputs
 dist/
 build/
