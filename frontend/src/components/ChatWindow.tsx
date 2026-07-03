@@ -11,16 +11,41 @@ export default function ChatWindow({ role, token }: ChatWindowProps) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [backendError, setBackendError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // Check backend health on mount
+  useEffect(() => {
+    if (token) {
+      checkBackendHealth();
+    }
+  }, [token]);
+
+  const checkBackendHealth = async () => {
+    try {
+      const response = await fetch('/api/health', {
+        method: 'GET',
+      });
+      if (!response.ok) {
+        setBackendError('Backend server is not responding. Please check if the server is running.');
+      } else {
+        setBackendError(null);
+      }
+    } catch (err) {
+      setBackendError('Cannot connect to backend server. Please check if the server is running on port 3002.');
+    }
+  };
+
   const handleSend = async () => {
     if (!input.trim() || loading || !token) return;
 
     setError(null);
+    setBackendError(null);
+
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -51,21 +76,37 @@ export default function ChatWindow({ role, token }: ChatWindowProps) {
       const assistantMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: data.content || 'No response received.',
+        content: data.content || data.result || 'No response received.',
         createdAt: new Date(),
       };
       setMessages(prev => [...prev, assistantMessage]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-      const errorMessage: ChatMessage = {
+      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
+      setError(errorMessage);
+
+      // Check if it's a network error
+      if (errorMessage.includes('fetch') || errorMessage.includes('network') || errorMessage.includes('CORS')) {
+        setBackendError('Cannot connect to backend server. Please ensure the backend is running.');
+      }
+
+      const errorAssistantMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.',
+        content: `Sorry, I encountered an error: ${errorMessage}. Please try again.`,
         createdAt: new Date(),
       };
-      setMessages(prev => [...prev, errorMessage]);
+      setMessages(prev => [...prev, errorAssistantMessage]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRetry = () => {
+    if (messages.length > 0) {
+      const lastUserMessage = [...messages].reverse().find(m => m.role === 'user');
+      if (lastUserMessage) {
+        setInput(lastUserMessage.content);
+      }
     }
   };
 
@@ -83,6 +124,9 @@ export default function ChatWindow({ role, token }: ChatWindowProps) {
           <div className="text-center py-8 text-gray-500">
             <p>Start a conversation by typing a message below.</p>
             {!token && <p className="mt-2 text-sm text-blue-600">Please login first.</p>}
+            {backendError && (
+              <p className="mt-2 text-sm text-red-600">{backendError}</p>
+            )}
           </div>
         )}
 
@@ -116,6 +160,12 @@ export default function ChatWindow({ role, token }: ChatWindowProps) {
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-2 rounded-lg text-sm">
             {error}
+            <button
+              onClick={handleRetry}
+              className="ml-2 underline text-red-600 hover:text-red-800"
+            >
+              Retry
+            </button>
           </div>
         )}
 

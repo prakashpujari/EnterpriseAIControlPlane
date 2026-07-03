@@ -9,16 +9,16 @@ export const MODEL_CONFIG = {
 
   // Balanced models for most operations
   medium: {
-    name: 'llama-3.1-70b-versatile',  // Groq model
-    maxTokens: 8000,
+    name: 'llama-3.1-8b-instant',  // Groq model (using working model)
+    maxTokens: 4000,
     temperature: 0.3,
     useCase: 'standard queries, FAQ, RAG retrieval',
   },
 
   // Large models for complex reasoning
   large: {
-    name: 'llama-3.1-70b-versatile',  // Groq model
-    maxTokens: 32768,
+    name: 'llama-3.1-8b-instant',  // Groq model (using working model)
+    maxTokens: 4000,
     temperature: 0.5,
     useCase: 'complex reasoning, escalation, analysis',
   },

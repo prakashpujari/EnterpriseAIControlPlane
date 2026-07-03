@@ -5,10 +5,12 @@ export const metricsController = {
   getMetrics: async (req: Request, res: Response): Promise<void> => {
     try {
       res.json({
-        totalRequests: 0,
-        avgLatency: 0,
-        cacheHitRate: 0,
-        ragRelevance: 0,
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        latencyMs: 0,
+        model: 'llama-3.1-70b-versatile',
+        costUsd: 0.0,
       });
     } catch (error) {
       logger.error({ error }, 'Error fetching metrics');
